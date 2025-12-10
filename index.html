@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Gorjetas</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        /* --- CSS: VARIÁVEIS DE TEMA --- */
+        :root {
+            /* Tema Claro (Padrão) */
+            --primary-color: #4CAF50; 
+            --secondary-color: #F8F8F8; 
+            --card-color: #FFFFFF;
+            --text-color: #333333;
+            --input-bg: #FFFFFF;
+            --input-border: #ccc;
+        }
+
+        /* Tema Escuro: Sobrescrita de Variáveis */
+        body.dark-mode {
+            --primary-color: #8BC34A; /* Verde mais claro para contraste */
+            --secondary-color: #121212; /* Fundo Escuro Total */
+            --card-color: #1E1E1E; /* Fundo do Container */
+            --text-color: #E0E0E0; /* Texto Claro */
+            --input-bg: #2A2A2A;
+            --input-border: #333;
+        }
+
+        /* --- ESTILO GERAL --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+        body {
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column; /* Necessário para alinhar header e container */
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            transition: background-color 0.5s, color 0.5s; /* Transição suave do tema */
+        }
+
+        .container {
+            background-color: var(--card-color);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            width: 100%;
+            max-width: 400px;
+            transition: background-color 0.5s, box-shadow 0.5s;
+        }
+        
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 25px;
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+        
+        /* Tema Toggle Button */
+        .theme-toggle {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 1.5rem;
+            cursor: pointer;
+            position: fixed; /* Fixa o botão no canto */
+            top: 20px;
+            right: 20px;
+            transition: color 0.3s;
+        }
+
+        .theme-toggle:hover {
+            color: var(--primary-color);
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            font-size: 1rem;
+            background: var(--input-bg);
+            color: var(--text-color);
+            transition: border-color 0.3s, background 0.3s, color 0.3s;
+        }
+
+        input[type="number"]:focus,
+        select:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+
+        /* Área de Resultado */
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-top: 2px dashed var(--input-border); /* Usa a cor da borda para o tracejado */
+        }
+
+        .result p {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+
+        /* Destaque do Total */
+        #totalResult, #perPersonResult {
+            font-weight: bold;
+            color: var(--primary-color);
+            font-size: 1.3rem;
+        }
+
+        /* Botão de Calcular */
+        #calculateBtn {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            width: 100%;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+
+        #calculateBtn:hover {
+            background-color: #43A047; /* Mantém o hover com cor escura para ambos os temas */
+        }
+    </style>
+</head>
+<body id="body">
+
+    <button id="theme-toggle" class="theme-toggle" aria-label="Alternar Tema">
+        <i class="fas fa-moon"></i> 
+    </button>
+
+    <div class="container">
+        <h1><i class="fas fa-calculator"></i> Gorjeta Fácil</h1>
+
+        <div class="input-group">
+            <label for="billAmount">Valor da Conta (R$)</label>
+            <input type="number" id="billAmount" placeholder="Ex: 100.00">
+        </div>
+
+        <div class="input-group">
+            <label for="serviceQuality">Qualidade do Serviço</label>
+            <select id="serviceQuality">
+                <option value="0">--- Escolha uma opção ---</option>
+                <option value="0.30">30% - Serviço Excepcional!</option>
+                <option value="0.20">20% - Excelente</option>
+                <option value="0.15">15% - Bom (Padrão)</option>
+                <option value="0.10">10% - Razoável</option>
+                <option value="0.05">5% - Péssimo</option>
+            </select>
+        </div>
+
+        <div class="input-group">
+            <label for="numPeople">Número de Pessoas</label>
+            <input type="number" id="numPeople" placeholder="Ex: 2" value="1" min="1">
+        </div>
+
+        <button id="calculateBtn" onclick="calculateTip()">Calcular</button>
+
+        <div class="result" id="resultArea" style="display: none;">
+            <p>
+                <span>Valor da Gorjeta:</span>
+                <span id="tipResult">R$ 0.00</span>
+            </p>
+            <p>
+                <span>Total Geral:</span>
+                <span id="totalResult">R$ 0.00</span>
+            </p>
+            <p>
+                <span>Total por Pessoa:</span>
+                <span id="perPersonResult">R$ 0.00</span>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // --- JAVASCRIPT: Lógica do Tema Escuro e Cálculo ---
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            const body = document.getElementById('body');
+            const themeToggle = document.getElementById('theme-toggle');
+            const toggleIcon = themeToggle.querySelector('i');
+            
+            // Verifica a preferência do sistema ou localStorage ao carregar
+            const prefersDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const storedTheme = localStorage.getItem('theme');
+
+            if (storedTheme === 'dark' || (storedTheme === null && prefersDarkMode)) {
+                body.classList.add('dark-mode');
+                toggleIcon.classList.remove('fa-moon');
+                toggleIcon.classList.add('fa-sun');
+            }
+
+            // Alterna o tema ao clicar no botão
+            themeToggle.addEventListener('click', () => {
+                body.classList.toggle('dark-mode');
+                
+                if (body.classList.contains('dark-mode')) {
+                    localStorage.setItem('theme', 'dark');
+                    toggleIcon.classList.remove('fa-moon');
+                    toggleIcon.classList.add('fa-sun');
+                } else {
+                    localStorage.setItem('theme', 'light');
+                    toggleIcon.classList.remove('fa-sun');
+                    toggleIcon.classList.add('fa-moon');
+                }
+            });
+        });
+
+
+        function calculateTip() {
+            // 1. Coleta de dados
+            const billAmount = parseFloat(document.getElementById('billAmount').value);
+            const serviceQuality = parseFloat(document.getElementById('serviceQuality').value);
+            const numPeople = parseInt(document.getElementById('numPeople').value);
+
+            // 2. Validações básicas
+            if (isNaN(billAmount) || billAmount <= 0) {
+                alert("Por favor, insira um valor válido para a conta.");
+                return;
+            }
+            if (serviceQuality === 0) {
+                alert("Por favor, selecione a qualidade do serviço.");
+                return;
+            }
+            if (isNaN(numPeople) || numPeople <= 0) {
+                alert("Por favor, insira um número válido de pessoas (mínimo 1).");
+                return;
+            }
+            
+            // 3. Cálculos
+            const tipAmount = billAmount * serviceQuality; 
+            const totalBill = billAmount + tipAmount; 
+            const amountPerPerson = totalBill / numPeople; 
+
+            // 4. Exibição e Formatação
+            const formatCurrency = (amount) => {
+                return amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            };
+
+            document.getElementById('tipResult').innerText = formatCurrency(tipAmount);
+            document.getElementById('totalResult').innerText = formatCurrency(totalBill);
+            document.getElementById('perPersonResult').innerText = formatCurrency(amountPerPerson);
+            
+            // Mostra a área de resultado
+            document.getElementById('resultArea').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
